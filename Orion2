@@ -1,0 +1,157 @@
+-- GUARANTEED VISIBLE GUI PARENT
+local parentGui
+
+-- Try CoreGui
+pcall(function()
+    parentGui = game:GetService("CoreGui")
+end)
+
+-- If CoreGui is blocked, use PlayerGui (ALWAYS works)
+if not parentGui then
+    local plr = game:GetService("Players").LocalPlayer
+    parentGui = plr:WaitForChild("PlayerGui")
+end
+
+-- GUI BUILDER
+local function New(Class, Props)
+    local obj = Instance.new(Class)
+    for k,v in pairs(Props) do obj[k] = v end
+    return obj
+end
+
+-- SCREEN GUI
+local gui = New("ScreenGui", {
+    Name = "MiniObfGui",
+    ResetOnSpawn = false,
+    Parent = parentGui
+})
+
+-- MAIN FRAME
+local main = New("Frame", {
+    Parent = gui,
+    Size = UDim2.new(0, 720, 0, 480),
+    Position = UDim2.new(0.2, 0, 0.15, 0),
+    BackgroundColor3 = Color3.fromRGB(25,25,25),
+    Active = true,
+    Draggable = true,
+})
+Instance.new("UICorner", main).CornerRadius = UDim.new(0, 8)
+
+-- TITLE
+New("TextLabel", {
+    Parent = main,
+    Size = UDim2.new(1, -20, 0, 40),
+    Position = UDim2.new(0, 10, 0, 5),
+    BackgroundTransparency = 1,
+    Text = "Mini Obfuscator | Clipboard Output",
+    TextColor3 = Color3.fromRGB(255,255,255),
+    Font = Enum.Font.GothamBold,
+    TextScaled = true,
+    TextXAlignment = Enum.TextXAlignment.Left
+})
+
+-- INPUT BOX
+local inputBox = New("TextBox", {
+    Parent = main,
+    Size = UDim2.new(1, -40, 0, 200),
+    Position = UDim2.new(0, 20, 0, 50),
+    BackgroundColor3 = Color3.fromRGB(35,35,35),
+    TextColor3 = Color3.fromRGB(255,255,255),
+    ClearTextOnFocus = false,
+    MultiLine = true,
+    Font = Enum.Font.Code,
+    TextXAlignment = Enum.TextXAlignment.Left,
+    TextYAlignment = Enum.TextYAlignment.Top,
+    Text = 'print("hi")',
+})
+Instance.new("UICorner", inputBox).CornerRadius = UDim.new(0, 6)
+
+-- OUTPUT BOX
+local outputBox = New("TextBox", {
+    Parent = main,
+    Size = UDim2.new(1, -40, 0, 160),
+    Position = UDim2.new(0, 20, 0, 260),
+    BackgroundColor3 = Color3.fromRGB(20,20,20),
+    TextColor3 = Color3.fromRGB(0,255,0),
+    ClearTextOnFocus = false,
+    MultiLine = true,
+    Font = Enum.Font.Code,
+    TextXAlignment = Enum.TextXAlignment.Left,
+    TextYAlignment = Enum.TextYAlignment.Top,
+    Text = "-- Output will appear here",
+})
+Instance.new("UICorner", outputBox).CornerRadius = UDim.new(0, 6)
+
+-- STATUS LABEL
+local status = New("TextLabel", {
+    Parent = main,
+    Size = UDim2.new(1, -20, 0, 20),
+    Position = UDim2.new(0, 10, 0, 425),
+    BackgroundTransparency = 1,
+    Text = "",
+    TextColor3 = Color3.fromRGB(200,200,200),
+    Font = Enum.Font.Code,
+    TextScaled = false
+})
+
+-- BUTTON: OBFUSCATE
+local obfBtn = New("TextButton", {
+    Parent = main,
+    Size = UDim2.new(0, 200, 0, 45),
+    Position = UDim2.new(0, 20, 0, 425),
+    BackgroundColor3 = Color3.fromRGB(60,60,60),
+    TextColor3 = Color3.fromRGB(255,255,255),
+    Text = "Obfuscate (Copy)",
+    Font = Enum.Font.GothamBold,
+    TextScaled = true
+})
+Instance.new("UICorner", obfBtn).CornerRadius = UDim.new(0, 6)
+
+
+-- ================================
+-- OBFUSCATION ENGINE
+-- ================================
+local function encode(str)
+    return (str:gsub(".", function(c)
+        return "\\" .. string.format("%03d", string.byte(c))
+    end))
+end
+
+local function chunk(str, size)
+    local t = {}
+    for i = 1, #str, size do
+        table.insert(t, str:sub(i, i+size-1))
+    end
+    return t
+end
+
+local function obfuscate(src)
+    local parts = {}
+    for _, piece in ipairs(chunk(src, 300)) do
+        table.insert(parts, '"'..encode(piece)..'"')
+    end
+    
+    return table.concat({
+        "--[[ v1.0.0 https://wearedevs.net/obfuscator ]]",
+        "return(function(...)",
+        "local m={"..table.concat(parts, ",").."}",
+        [[local function d(s)return s:gsub("\\(%d%d%d)",function(n)return string.char(tonumber(n))end)end]],
+        "return d(table.concat(m,''))",
+        "end)(...)"
+    }, "\n")
+end
+
+-- BUTTON FUNCTION
+obfBtn.MouseButton1Click:Connect(function()
+    local src = inputBox.Text
+    if src == "" then
+        status.Text = "Enter some code first!"
+        return
+    end
+
+    local out = obfuscate(src)
+    outputBox.Text = out
+
+    if setclipboard then setclipboard(out) end
+    status.Text = "Copied to clipboard!"
+end)
