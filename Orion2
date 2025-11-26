@@ -1,157 +1,300 @@
--- GUARANTEED VISIBLE GUI PARENT
-local parentGui
+-- OrionLite UI Library (Loadstring Compatible)
+-- Safe UI Framework
 
--- Try CoreGui
-pcall(function()
-    parentGui = game:GetService("CoreGui")
-end)
+local OrionLite = {}
+OrionLite.__index = OrionLite
 
--- If CoreGui is blocked, use PlayerGui (ALWAYS works)
-if not parentGui then
-    local plr = game:GetService("Players").LocalPlayer
-    parentGui = plr:WaitForChild("PlayerGui")
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local StarterGui = Players.LocalPlayer:WaitForChild("PlayerGui")
+
+-- >> Clipboard Copy (Safe)
+local function copy(text)
+    if setclipboard then setclipboard(text) end
 end
 
--- GUI BUILDER
-local function New(Class, Props)
-    local obj = Instance.new(Class)
-    for k,v in pairs(Props) do obj[k] = v end
-    return obj
+--===========================================================
+--   KEY SYSTEM
+--===========================================================
+function OrionLite:KeySystem(t)
+    local requiredKey = t.Key or "NO_KEY"
+    local link = t.Link or ""
+
+    local gui = Instance.new("ScreenGui", StarterGui)
+    gui.ResetOnSpawn = false
+    gui.Name = "KeySystemUI"
+
+    local frame = Instance.new("Frame", gui)
+    frame.Size = UDim2.new(0, 350, 0, 200)
+    frame.Position = UDim2.new(0.5, -175, 0.5, -100)
+    frame.BackgroundColor3 = Color3.fromRGB(25,25,25)
+    frame.Active = true
+    frame.Draggable = true
+
+    Instance.new("UICorner", frame).CornerRadius = UDim.new(0,10)
+
+    local title = Instance.new("TextLabel", frame)
+    title.Text = "Enter Key"
+    title.Size = UDim2.new(1, 0, 0, 40)
+    title.BackgroundTransparency = 1
+    title.TextColor3 = Color3.fromRGB(255,255,255)
+    title.Font = Enum.Font.GothamBold
+    title.TextSize = 20
+
+    local box = Instance.new("TextBox", frame)
+    box.PlaceholderText = "Enter key here..."
+    box.Size = UDim2.new(1, -40, 0, 40)
+    box.Position = UDim2.new(0, 20, 0, 60)
+    box.Text = ""
+    box.BackgroundColor3 = Color3.fromRGB(40,40,40)
+    box.TextColor3 = Color3.fromRGB(255,255,255)
+    box.ClearTextOnFocus = false
+    Instance.new("UICorner", box).CornerRadius = UDim.new(0,8)
+
+    -- Copy Button
+    local copyBtn = Instance.new("TextButton", frame)
+    copyBtn.Text = "Copy Link"
+    copyBtn.Size = UDim2.new(0, 120, 0, 35)
+    copyBtn.Position = UDim2.new(0, 20, 0, 120)
+    copyBtn.BackgroundColor3 = Color3.fromRGB(45,45,45)
+    copyBtn.TextColor3 = Color3.fromRGB(255,255,255)
+    copyBtn.Font = Enum.Font.Gotham
+    copyBtn.TextSize = 14
+    Instance.new("UICorner", copyBtn).CornerRadius = UDim.new(0,8)
+
+    copyBtn.MouseButton1Click:Connect(function()
+        copy(link)
+        copyBtn.Text = "Copied!"
+        wait(1)
+        copyBtn.Text = "Copy Link"
+    end)
+
+    -- Submit Button
+    local submit = Instance.new("TextButton", frame)
+    submit.Text = "Submit"
+    submit.Size = UDim2.new(0, 120, 0, 35)
+    submit.Position = UDim2.new(1, -140, 0, 120)
+    submit.BackgroundColor3 = Color3.fromRGB(60,60,255)
+    submit.TextColor3 = Color3.fromRGB(255,255,255)
+    submit.Font = Enum.Font.Gotham
+    submit.TextSize = 14
+    Instance.new("UICorner", submit).CornerRadius = UDim.new(0,8)
+
+    submit.MouseButton1Click:Connect(function()
+        if box.Text == requiredKey then
+            gui:Destroy()
+            if t.Callback then t.Callback(true) end
+        else
+            box.Text = ""
+            box.PlaceholderText = "Wrong key!"
+        end
+    end)
 end
 
--- SCREEN GUI
-local gui = New("ScreenGui", {
-    Name = "MiniObfGui",
-    ResetOnSpawn = false,
-    Parent = parentGui
-})
+--===========================================================
+--   UI WINDOW CREATION
+--===========================================================
+function OrionLite:MakeWindow(t)
+    local w = {}
+    setmetatable(w, OrionLite)
 
--- MAIN FRAME
-local main = New("Frame", {
-    Parent = gui,
-    Size = UDim2.new(0, 720, 0, 480),
-    Position = UDim2.new(0.2, 0, 0.15, 0),
-    BackgroundColor3 = Color3.fromRGB(25,25,25),
-    Active = true,
-    Draggable = true,
-})
-Instance.new("UICorner", main).CornerRadius = UDim.new(0, 8)
+    local titleText = t.Title or "OrionLite UI"
+    local resizable = t.Resize or true
+    local drag = t.Drag or true
+    local minimize = t.Minimize or true
 
--- TITLE
-New("TextLabel", {
-    Parent = main,
-    Size = UDim2.new(1, -20, 0, 40),
-    Position = UDim2.new(0, 10, 0, 5),
-    BackgroundTransparency = 1,
-    Text = "Mini Obfuscator | Clipboard Output",
-    TextColor3 = Color3.fromRGB(255,255,255),
-    Font = Enum.Font.GothamBold,
-    TextScaled = true,
-    TextXAlignment = Enum.TextXAlignment.Left
-})
+    local gui = Instance.new("ScreenGui", StarterGui)
+    gui.Name = "OrionLiteUI"
+    gui.ResetOnSpawn = false
 
--- INPUT BOX
-local inputBox = New("TextBox", {
-    Parent = main,
-    Size = UDim2.new(1, -40, 0, 200),
-    Position = UDim2.new(0, 20, 0, 50),
-    BackgroundColor3 = Color3.fromRGB(35,35,35),
-    TextColor3 = Color3.fromRGB(255,255,255),
-    ClearTextOnFocus = false,
-    MultiLine = true,
-    Font = Enum.Font.Code,
-    TextXAlignment = Enum.TextXAlignment.Left,
-    TextYAlignment = Enum.TextYAlignment.Top,
-    Text = 'print("hi")',
-})
-Instance.new("UICorner", inputBox).CornerRadius = UDim.new(0, 6)
+    local window = Instance.new("Frame", gui)
+    window.Size = UDim2.new(0, 600, 0, 380)
+    window.Position = UDim2.new(0.5, -300, 0.5, -200)
+    window.BackgroundColor3 = Color3.fromRGB(20,20,20)
+    window.Active = drag
+    window.Draggable = drag
 
--- OUTPUT BOX
-local outputBox = New("TextBox", {
-    Parent = main,
-    Size = UDim2.new(1, -40, 0, 160),
-    Position = UDim2.new(0, 20, 0, 260),
-    BackgroundColor3 = Color3.fromRGB(20,20,20),
-    TextColor3 = Color3.fromRGB(0,255,0),
-    ClearTextOnFocus = false,
-    MultiLine = true,
-    Font = Enum.Font.Code,
-    TextXAlignment = Enum.TextXAlignment.Left,
-    TextYAlignment = Enum.TextYAlignment.Top,
-    Text = "-- Output will appear here",
-})
-Instance.new("UICorner", outputBox).CornerRadius = UDim.new(0, 6)
+    Instance.new("UICorner", window).CornerRadius = UDim.new(0,10)
 
--- STATUS LABEL
-local status = New("TextLabel", {
-    Parent = main,
-    Size = UDim2.new(1, -20, 0, 20),
-    Position = UDim2.new(0, 10, 0, 425),
-    BackgroundTransparency = 1,
-    Text = "",
-    TextColor3 = Color3.fromRGB(200,200,200),
-    Font = Enum.Font.Code,
-    TextScaled = false
-})
+    -- Topbar
+    local top = Instance.new("Frame", window)
+    top.Size = UDim2.new(1,0,0,40)
+    top.BackgroundColor3 = Color3.fromRGB(30,30,30)
+    Instance.new("UICorner", top).CornerRadius = UDim.new(0,10)
 
--- BUTTON: OBFUSCATE
-local obfBtn = New("TextButton", {
-    Parent = main,
-    Size = UDim2.new(0, 200, 0, 45),
-    Position = UDim2.new(0, 20, 0, 425),
-    BackgroundColor3 = Color3.fromRGB(60,60,60),
-    TextColor3 = Color3.fromRGB(255,255,255),
-    Text = "Obfuscate (Copy)",
-    Font = Enum.Font.GothamBold,
-    TextScaled = true
-})
-Instance.new("UICorner", obfBtn).CornerRadius = UDim.new(0, 6)
+    local title = Instance.new("TextLabel", top)
+    title.Text = titleText
+    title.BackgroundTransparency = 1
+    title.TextSize = 18
+    title.Font = Enum.Font.GothamBold
+    title.TextColor3 = Color3.fromRGB(255,255,255)
+    title.Size = UDim2.new(1, -100, 1, 0)
+    title.Position = UDim2.new(0,20,0,0)
 
+    -- Close button
+    local close = Instance.new("TextButton", top)
+    close.Text = "X"
+    close.Size = UDim2.new(0,40,1,0)
+    close.Position = UDim2.new(1,-40,0,0)
+    close.BackgroundTransparency = 1
+    close.TextColor3 = Color3.fromRGB(255,80,80)
+    close.TextSize = 20
+    close.Font = Enum.Font.GothamBold
 
--- ================================
--- OBFUSCATION ENGINE
--- ================================
-local function encode(str)
-    return (str:gsub(".", function(c)
-        return "\\" .. string.format("%03d", string.byte(c))
-    end))
-end
+    close.MouseButton1Click:Connect(function()
+        gui:Destroy()
+    end)
 
-local function chunk(str, size)
-    local t = {}
-    for i = 1, #str, size do
-        table.insert(t, str:sub(i, i+size-1))
+    -- Minimize button
+    if minimize then
+        local min = Instance.new("TextButton", top)
+        min.Text = "-"
+        min.Size = UDim2.new(0,40,1,0)
+        min.Position = UDim2.new(1,-80,0,0)
+        min.BackgroundTransparency = 1
+        min.TextColor3 = Color3.fromRGB(255,255,255)
+        min.TextSize = 26
+        min.Font = Enum.Font.GothamBold
+
+        local minimized = false
+        min.MouseButton1Click:Connect(function()
+            minimized = not minimized
+            if minimized then
+                window.Size = UDim2.new(0,600,0,40)
+            else
+                window.Size = UDim2.new(0,600,0,380)
+            end
+        end)
     end
-    return t
-end
 
-local function obfuscate(src)
-    local parts = {}
-    for _, piece in ipairs(chunk(src, 300)) do
-        table.insert(parts, '"'..encode(piece)..'"')
-    end
-    
-    return table.concat({
-        "--[[ v1.0.0 https://wearedevs.net/obfuscator ]]",
-        "return(function(...)",
-        "local m={"..table.concat(parts, ",").."}",
-        [[local function d(s)return s:gsub("\\(%d%d%d)",function(n)return string.char(tonumber(n))end)end]],
-        "return d(table.concat(m,''))",
-        "end)(...)"
-    }, "\n")
-end
+    -- Resizer
+    if resizable then
+        local resize = Instance.new("Frame", window)
+        resize.Size = UDim2.new(0, 12, 0, 12)
+        resize.Position = UDim2.new(1, -12, 1, -12)
+        resize.BackgroundColor3 = Color3.fromRGB(80,80,80)
+        resize.Active = true
+        resize.Draggable = true
+        Instance.new("UICorner", resize).CornerRadius = UDim.new(0,6)
 
--- BUTTON FUNCTION
-obfBtn.MouseButton1Click:Connect(function()
-    local src = inputBox.Text
-    if src == "" then
-        status.Text = "Enter some code first!"
-        return
+        resize.Changed:Connect(function()
+            local pos = resize.AbsolutePosition
+            local x = pos.X - window.AbsolutePosition.X + 12
+            local y = pos.Y - window.AbsolutePosition.Y + 12
+            window.Size = UDim2.new(0, x, 0, y)
+        end)
     end
 
-    local out = obfuscate(src)
-    outputBox.Text = out
+    -----------------------------------------------------------
+    -- TABS
+    -----------------------------------------------------------
+    local tabHolder = Instance.new("Frame", window)
+    tabHolder.Size = UDim2.new(0,150,1,-40)
+    tabHolder.Position = UDim2.new(0,0,0,40)
+    tabHolder.BackgroundColor3 = Color3.fromRGB(25,25,25)
+    Instance.new("UICorner", tabHolder).CornerRadius = UDim.new(0,10)
 
-    if setclipboard then setclipboard(out) end
-    status.Text = "Copied to clipboard!"
-end)
+    local tabList = Instance.new("UIListLayout", tabHolder)
+    tabList.SortOrder = Enum.SortOrder.LayoutOrder
+    tabList.Padding = UDim.new(0,8)
+
+    -- content area
+    local content = Instance.new("Frame", window)
+    content.Size = UDim2.new(1, -150, 1, -40)
+    content.Position = UDim2.new(0, 150, 0, 40)
+    content.BackgroundColor3 = Color3.fromRGB(15,15,15)
+    Instance.new("UICorner", content).CornerRadius = UDim.new(0,10)
+
+    function w:AddTab(tabName)
+        local tab = {}
+
+        local btn = Instance.new("TextButton", tabHolder)
+        btn.Text = tabName
+        btn.Size = UDim2.new(1, -20, 0, 40)
+        btn.Position = UDim2.new(0,10,0,10)
+        btn.BackgroundColor3 = Color3.fromRGB(35,35,35)
+        btn.TextColor3 = Color3.fromRGB(255,255,255)
+        btn.Font = Enum.Font.Gotham
+        btn.TextSize = 15
+        Instance.new("UICorner", btn).CornerRadius = UDim.new(0,8)
+
+        local tabPage = Instance.new("ScrollingFrame", content)
+        tabPage.Size = UDim2.new(1, -20, 1, -20)
+        tabPage.Position = UDim2.new(0,10,0,10)
+        tabPage.CanvasSize = UDim2.new(0,0,0,0)
+        tabPage.BackgroundTransparency = 1
+        tabPage.Visible = false
+
+        local list = Instance.new("UIListLayout", tabPage)
+        list.Padding = UDim.new(0,10)
+        list.SortOrder = Enum.SortOrder.LayoutOrder
+
+        btn.MouseButton1Click:Connect(function()
+            for _,v in ipairs(content:GetChildren()) do
+                if v:IsA("ScrollingFrame") then v.Visible = false end
+            end
+            tabPage.Visible = true
+        end)
+
+        function tab:AddButton(text, callback)
+            local b = Instance.new("TextButton", tabPage)
+            b.Size = UDim2.new(1, -10, 0, 40)
+            b.Text = text
+            b.Font = Enum.Font.Gotham
+            b.TextSize = 15
+            b.BackgroundColor3 = Color3.fromRGB(40,40,40)
+            b.TextColor3 = Color3.fromRGB(255,255,255)
+            Instance.new("UICorner", b).CornerRadius = UDim.new(0,8)
+
+            b.MouseButton1Click:Connect(function()
+                if callback then callback() end
+            end)
+        end
+
+        function tab:AddSlider(text, info, callback)
+            local frame = Instance.new("Frame", tabPage)
+            frame.Size = UDim2.new(1, -10, 0, 60)
+            frame.BackgroundColor3 = Color3.fromRGB(35,35,35)
+            Instance.new("UICorner", frame).CornerRadius = UDim.new(0,8)
+
+            local lbl = Instance.new("TextLabel", frame)
+            lbl.Text = text .. ": " .. info.default
+            lbl.Size = UDim2.new(1, -20, 0, 30)
+            lbl.Position = UDim2.new(0,10,0,0)
+            lbl.BackgroundTransparency = 1
+            lbl.TextColor3 = Color3.fromRGB(255,255,255)
+            lbl.Font = Enum.Font.Gotham
+            lbl.TextSize = 14
+
+            local slider = Instance.new("TextButton", frame)
+            slider.Size = UDim2.new(1, -20, 0, 20)
+            slider.Position = UDim2.new(0,10,0,35)
+            slider.BackgroundColor3 = Color3.fromRGB(50,50,50)
+            slider.Text = ""
+            slider.AutoButtonColor = false
+            Instance.new("UICorner", slider).CornerRadius = UDim.new(0,6)
+
+            slider.MouseButton1Down:Connect(function()
+                local move
+                move = UserInputService.InputChanged:Connect(function(input)
+                    if input.UserInputType == Enum.UserInputType.MouseMovement then
+                        local rel = math.clamp((input.Position.X - slider.AbsolutePosition.X) / slider.AbsoluteSize.X, 0, 1)
+                        local val = math.floor(info.min + (info.max - info.min) * rel)
+                        lbl.Text = text .. ": " .. val
+                        if callback then callback(val) end
+                    end
+                end)
+                UserInputService.InputEnded:Connect(function()
+                    if move then move:Disconnect() end
+                end)
+            end)
+        end
+
+        return tab
+    end
+
+    return w
+end
+
+return OrionLite
